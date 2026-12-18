@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HAp:Eu — Explorador 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+<style>
+  :root{
+    --bg:#f4f6f9; --panel:#ffffff; --panel2:#eef3f8; --line:#d8e2ec;
+    --txt:#1d2a38; --muted:#5c6f82; --accent:#0d9488; --warn:#b45309;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--txt);
+    font-family:'IBM Plex Sans',Verdana,sans-serif;font-size:16px;line-height:1.6}
+  header{padding:18px 24px 10px;border-bottom:1px solid var(--line);
+    display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  header h1{margin:0;font-family:'IBM Plex Serif',Georgia,serif;font-size:1.5rem;font-weight:600}
+  header p{margin:4px 0 0;color:var(--muted);font-size:.9rem}
+  .logos{display:flex;gap:14px;align-items:center}
+  .logos img{height:56px;width:auto;display:block}
+  main{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;padding:16px 24px}
+  @media (max-width:1000px){main{grid-template-columns:1fr}.logos img{height:44px}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(29,42,56,.06)}
+  .panel h2{margin:0;padding:12px 16px 4px;font-size:1.02rem;font-weight:600}
+  .panel .sub{padding:0 16px 8px;color:var(--muted);font-size:.82rem}
+  .view{position:relative;flex:1;min-height:420px;background:#f5f7fa;border-top:1px solid var(--line)}
+  .view canvas{display:block;width:100%;height:100%}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-top:1px solid var(--line)}
+  .group{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .group>span{font-size:.78rem;color:var(--muted);margin-right:2px}
+  button.chip{background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+    border-radius:999px;padding:6px 14px;font:inherit;font-size:.82rem;cursor:pointer;
+    transition:background .15s ease-out,border-color .15s ease-out,transform .1s ease-out}
+  button.chip:hover{background:#e2ebf4}
+  button.chip:active{transform:scale(.97)}
+  button.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button.chip[aria-pressed="true"]{background:var(--accent);color:#ffffff;border-color:var(--accent);font-weight:600}
+  button.chip:disabled{opacity:.35;cursor:not-allowed}
+  .note{margin:0 16px 14px;padding:12px 14px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:10px;min-height:96px}
+  .note h3{margin:0 0 4px;font-size:.95rem;color:var(--accent)}
+  .note p{margin:0 0 6px;font-size:.86rem}
+  .note .kid{border-left:3px solid var(--warn);padding-left:10px}
+  .note .kid b{color:var(--warn)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;padding:8px 16px 0;font-size:.8rem;color:var(--muted)}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.12)}
+  footer{padding:0 24px 28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+  footer .panel{padding:18px 20px}
+  footer h2{font-family:'IBM Plex Serif',Georgia,serif;font-size:1.05rem;margin:0 0 8px}
+  footer p,footer li{font-size:.88rem}
+  footer ul{margin:6px 0;padding-left:20px}
+  footer .soft{color:var(--muted);font-size:.78rem}
+  .katex{font-size:.95em}
+  .katex-display{margin:.5em 0}
+  .badge{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:6px;
+    padding:1px 8px;font-size:.75rem;color:var(--muted);margin-left:8px}
+  .tooltip{position:absolute;pointer-events:none;background:#fffffff2;border:1px solid var(--accent);
+    color:var(--txt);font-size:.78rem;padding:6px 10px;border-radius:8px;max-width:260px;
+    transform:translate(-50%,-130%);display:none;z-index:5;box-shadow:0 2px 8px rgba(29,42,56,.15)}
+  .figrow{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0}
+  .figrow figure{margin:0;flex:1 1 160px;text-align:center}
+  .figrow svg{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fbfcfe}
+  .figrow figcaption{font-size:.78rem;color:var(--muted);margin-top:4px}
+</style>
+  <script type="module" crossorigin src="./assets/index-Dxiuz7Xi.js"></script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Hidroxiapatita con europio — explorador 3D</h1>
+    <p>Ca<sub>5</sub>(PO<sub>4</sub>)<sub>3</sub>OH pura y dopada con Eu en los sitios Ca(1) y Ca(2) · resultados DFT (Quantum ESPRESSO 7.5)</p>
+  </div>
+  <div class="logos">
+    <img src="logos/ud.png" alt="Escudo Universidad Distrital Francisco José de Caldas">
+    <img src="logos/uaq.svg" alt="Escudo Universidad Autónoma de Querétaro">
+  </div>
+</header>
+
+<main>
+  <section class="panel" aria-label="Estructura cristalina 3D">
+    <h2>La molécula en 3D <span class="badge">arrastra para rotar · rueda para acercar</span></h2>
+    <p class="sub">En la HAp pura, toca los calcios señalados con ◎: son los sitios que se sustituyeron por Eu en los cálculos. En los sistemas dopados, toca el Eu.</p>
+    <div class="view" id="mol-view"><div class="tooltip" id="mol-tip"></div></div>
+    <div class="legend" id="mol-legend"></div>
+    <div class="controls">
+      <div class="group" role="group" aria-label="Sistema">
+        <span>Sistema</span>
+        <button class="chip" data-sys="pura" aria-pressed="true">HAp pura</button>
+        <button class="chip" data-sys="Eu" aria-pressed="false">HAp:Eu · Ca(2)</button>
+        <button class="chip" data-sys="Eu2" aria-pressed="false">HAp:Eu2 · Ca(1)</button>
+      </div>
+      <div class="group" role="group" aria-label="Plano de densidad">
+        <span>Plano</span>
+        <button class="chip" data-plane="none" aria-pressed="true">Sin plano</button>
+        <button class="chip" data-plane="rho300" aria-pressed="false">(300) · Ca(1)</button>
+        <button class="chip" data-plane="rho300Ca2" aria-pressed="false">(300) corrido · Ca(2)</button>
+      </div>
+      <div class="group" role="group" aria-label="Tipo de mapa">
+        <span>Mapa</span>
+        <button class="chip" data-map="rho" aria-pressed="true">Densidad ρ</button>
+        <button class="chip" data-map="diff" aria-pressed="false" id="btn-diff">Diferencia Δρ</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Densidad de estados 3D">
+    <h2>La DOS en 3D <span class="badge">acércate a un punto brillante</span></h2>
+    <p class="sub">Cada carril es un sistema. Acerca el cursor a las esferas amarillas para leer qué significa físicamente cada pico.</p>
+    <div class="view" id="dos-view"><div class="tooltip" id="dos-tip"></div></div>
+    <div class="legend" id="dos-legend"></div>
+    <div class="note" id="dos-note">
+      <h3>¿Qué es la DOS?</h3>
+      <p>La densidad de estados \( g(E) \) cuenta cuántos niveles de energía pueden ocupar los electrones por unidad de energía. El cero está en el borde de la banda de valencia \( \varepsilon_{VB} \).</p>
+      <p class="kid"><b>Para jóvenes:</b> es como el plano de las gradas de un estadio: cada fila es una energía y cada pico te dice cuántas sillas tiene esa fila. Entre 0 y ~4.7 eV la sección está clausurada: ¡nadie puede sentarse ahí!</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <section class="panel">
+    <h2>¿Qué estás viendo? (versión técnica)</h2>
+    <p>Los cálculos resuelven las ecuaciones de Kohn–Sham de la teoría del funcional de la densidad (DFT),</p>
+    \[ \left[ -\frac{\hbar^2 \nabla^2}{2m} + v_{\mathrm{eff}}(\mathbf{r}) \right] \psi_i(\mathbf{r}) = \varepsilon_i \, \psi_i(\mathbf{r}), \]
+    <p>donde la densidad electrónica \( \rho(\mathbf{r}) = \sum_i |\psi_i|^2 \) es la cantidad central. De ahí salen las dos visualizaciones de arriba:</p>
+    <ul>
+      <li><b>DOS (derecha):</b> cuenta los estados electrónicos por energía,
+      \[ g(E) = \frac{\Omega}{(2\pi)^3} \sum_n \int_{BZ} \delta\!\left( E - \varepsilon_{n\mathbf{k}} \right) d^3k . \]
+      El hueco \( E_g = \varepsilon_{CB} - \varepsilon_{VB} \) es la energía mínima para promover un electrón: 4.70–4.77 eV en los tres sistemas, por eso la HAp es aislante. El Eu introduce niveles 5d dentro del hueco que explican su luminiscencia roja \( {}^5D_0 \rightarrow {}^7F_J \) (~615 nm, \( \lambda = hc/\Delta E \)).</li>
+      <li><b>Plano (300) y diferencia Δρ (izquierda):</b> la densidad total cortada por el plano cristalográfico (300), y la resta contra la HAp pura y los pseudoátomos,
+      \[ \Delta\rho(\mathbf{r}) = \rho_{\mathrm{HAp:Eu}}(\mathbf{r}) - \rho_{\mathrm{HAp}}(\mathbf{r}) - \rho_{\mathrm{Eu}}(\mathbf{r}) + \rho_{\mathrm{Ca}}(\mathbf{r}) . \]
+      Rojo: el Eu acumula carga; azul: los oxígenos la ceden. La huella solo aparece cuando el plano pasa por el dopante — por eso corrimos el plano a Ca(2) y eso verifica el sitio de sustitución.</li>
+      <li><b>Sitios Ca(1)/Ca(2):</b> la red hexagonal de la HAp tiene dos calcios inequivalentes: Ca(1) en la columna del eje c y Ca(2) en las paredes del canal de OH⁻. Calculamos una celda con el Eu en cada uno para comparar su efecto electrónico.</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>Explicación didáctica</h2>
+    <p>Tus huesos son, en parte, roca: un mineral llamado hidroxiapatita hecho de calcio, fósforo, oxígeno e hidrógeno. Nosotros le ponemos dentro un átomo especial, el <b>europio</b>, que se comporta como una <b>luciérnaga</b>: guarda la luz que recibe y un momento después la devuelve brillando roja.</p>
+    <div class="figrow">
+      <figure>
+        <svg viewBox="0 0 200 150" role="img" aria-label="Gradas del estadio como niveles de energía">
+          <rect x="0" y="0" width="200" height="150" fill="#fbfcfe"/>
+          <g fill="#0d9488">
+            <rect x="18" y="112" width="14" height="8" rx="2"/><rect x="38" y="112" width="14" height="8" rx="2"/><rect x="58" y="112" width="14" height="8" rx="2"/><rect x="78" y="112" width="14" height="8" rx="2"/>
+            <rect x="18" y="96" width="14" height="8" rx="2"/><rect x="38" y="96" width="14" height="8" rx="2"/><rect x="58" y="96" width="14" height="8" rx="2"/>
+            <rect x="18" y="80" width="14" height="8" rx="2"/><rect x="38" y="80" width="14" height="8" rx="2"/><rect x="58" y="80" width="14" height="8" rx="2"/><rect x="78" y="80" width="14" height="8" rx="2"/>
+          </g>
+          <rect x="14" y="34" width="90" height="26" rx="4" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="5 4"/>
+          <line x1="20" y1="54" x2="98" y2="40" stroke="#b45309" stroke-width="2"/>
+          <text x="108" y="50" font-size="9" fill="#b45309">sección</text>
+          <text x="108" y="60" font-size="9" fill="#b45309">clausurada</text>
+          <text x="14" y="134" font-size="10" fill="#5c6f82">filas llenas = electrones</text>
+          <text x="14" y="18" font-size="10" fill="#1d2a38">gradas = niveles de energía</text>
+        </svg>
+        <figcaption>La DOS como gradas: cada pico es una fila con muchas sillas (estados); el hueco es una sección clausurada.</figcaption>
+      </figure>
+      <figure>
+        <svg viewBox="0 0 200 150" role="img" aria-label="El Eu como luciérnaga que guarda luz y la devuelve roja">
+          <rect x="0" y="0" width="200" height="150" fill="#fbfcfe"/>
+          <ellipse cx="70" cy="80" rx="46" ry="30" fill="#e8eef5" stroke="#9db4cc" stroke-width="2"/>
+          <text x="44" y="86" font-size="11" fill="#5c6f82">hueso</text>
+          <circle cx="118" cy="74" r="9" fill="#2dd4bf" stroke="#0d9488" stroke-width="2"/>
+          <text x="112" y="102" font-size="9" fill="#0d9488">Eu</text>
+          <path d="M168 22 L150 48" stroke="#eab308" stroke-width="3" stroke-linecap="round"/>
+          <path d="M180 38 L158 56" stroke="#eab308" stroke-width="3" stroke-linecap="round"/>
+          <text x="150" y="16" font-size="10" fill="#b45309">luz entra</text>
+          <path d="M126 66 C 140 50, 158 52, 168 44" fill="none" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+          <path d="M128 84 C 146 96, 164 92, 176 100" fill="none" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+          <text x="140" y="132" font-size="10" fill="#dc2626">luz roja sale</text>
+        </svg>
+        <figcaption>El Eu es una luciérnaga: absorbe luz y la devuelve roja. Así se podría "ver" el hueso desde dentro.</figcaption>
+      </figure>
+    </div>
+    <ul>
+      <li><b>Los electrones llenan de abajo hacia arriba</b>, como el agua al llenar una pecera: primero se ocupan los niveles de menos energía. El nivel del agua es el borde de valencia; por encima hay un tramo sin peldaños (la banda prohibida) y por eso el material no conduce electricidad.</li>
+      <li><b>El mapa de densidad es un mapa del clima:</b> las nubes son los electrones. El mapa rojo-azul compara dos días: el día sin Eu y el día con Eu. El rojo dice "aquí llegaron nubes" y el azul "de aquí se fueron". Casi todo el cielo queda igual: el Eu solo despeina a sus vecinos de oxígeno.</li>
+      <li><b>¿Por qué dos planos?</b> Es como cortar un pastel buscando la uva: si cortas donde no está, no la ves. Primero cortamos por el sitio Ca(1) y solo vimos al Eu2; entonces movimos el corte al sitio Ca(2) y apareció el otro. Así comprobamos dónde quedó cada uno.</li>
+      <li><b>Los enlaces son resortes:</b> los palitos entre bolitas muestran qué átomos están agarrados. Los del fósforo con el oxígeno son resortes durísimos; los del calcio, más suaves — por eso el calcio es el que se deja reemplazar.</li>
+    </ul>
+    <p class="soft">Daniel M. León V. · Lic. Física, Univ. Distrital / UAQ · Diciembre 2026 · Escudo UD: Wikimedia Commons (CC BY-SA 4.0) · Escudo UAQ: uaq.mx</p>
+  </section>
+</footer>
+
+</body>
+</html>
